@@ -48,6 +48,7 @@ class Settings(BaseSettings):
     # file uploads
     upload_dir: Path = Field()
     allowed_file_types: str = Field()
+    max_upload_size_mb: int = Field(gt=0)
 
     @property
     def allowed_extensions_set(self) -> Set[str]:

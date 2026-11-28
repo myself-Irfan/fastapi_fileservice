@@ -2,7 +2,7 @@ import dataclasses
 import os
 import shutil
 from pathlib import Path
-from typing import BinaryIO, Optional, Set, cast
+from typing import Optional, Set
 
 import magic
 from fastapi import UploadFile
@@ -13,7 +13,7 @@ from app.utils import calculate_checksum
 from app.logger import get_logger
 from app.database.transaction import db_transaction
 from app.fileapp.entities import DocumentCollectionFile
-from app.fileapp.exceptions import DocumentNotFoundException, InvalidFileTypeException, FileProcessingException, MissingFilenameException
+from app.fileapp.exceptions import DocumentNotFoundException, InvalidFileTypeException, FileProcessingException, MissingFilenameException, FileTooLargeException
 from app.fileapp.model import FileRead
 from app.fileapp.mime_types import EXTENSION_TO_MIME
 from app.fileapp.value_objects import FileMetadata
@@ -23,12 +23,15 @@ logger = get_logger(__name__)
 
 
 class FileUploadService:
+    CHUNK_SIZE = 1024 * 1024  # 1 MiB per read while saving the upload
+
     def __init__(self, db: Session):
         self.db = db
         self.upload_dir = settings.upload_dir
         self.upload_dir.mkdir(exist_ok=True)
 
         self.allowed_extensions: Set[str] = settings.allowed_extensions_set
+        self.max_upload_bytes: int = settings.max_upload_size_mb * 1024 * 1024
         self.extension_to_mime = EXTENSION_TO_MIME
 
     def __check_document_collection_exist(self, document_id: int) -> bool:
@@ -38,8 +41,19 @@ class FileUploadService:
         temp_filename = f"temp_{os.urandom(8).hex()}_{file.filename}"
         temp_path = self.upload_dir / temp_filename
 
-        with open(temp_path, "wb") as buffer:
-            shutil.copyfileobj(cast(BinaryIO, file.file), buffer)
+        written = 0
+        try:
+            with open(temp_path, "wb") as buffer:
+                while chunk := file.file.read(self.CHUNK_SIZE):
+                    written += len(chunk)
+                    if written > self.max_upload_bytes:
+                        raise FileTooLargeException(
+                            f"file exceeds the {settings.max_upload_size_mb} MB upload limit"
+                        )
+                    buffer.write(chunk)
+        except BaseException:
+            temp_path.unlink(missing_ok=True)
+            raise
 
         return temp_path
 

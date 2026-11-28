@@ -24,6 +24,7 @@ logger = get_logger(__name__)
         },
         400: {"description": "invalid file or parameters"},
         404: {"description": "document not found"},
+        413: {"description": "file exceeds the upload size limit"},
         500: {"description": "internal server error"}
     }
 )

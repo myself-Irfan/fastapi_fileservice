@@ -6,6 +6,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.fileapp.exceptions import (
     DocumentNotFoundException,
+    FileTooLargeException,
     FileUploadException,
     InvalidFileTypeException,
     MissingFilenameException,
@@ -81,6 +82,31 @@ class TestFileUploadServiceUpload:
             upload_service.upload_file(file=_make_upload_file(filename=""), user_id=1)
 
         upload_service.db.add.assert_not_called()
+
+    def test_upload_over_size_limit_raises_and_leaves_nothing_on_disk(self, upload_service, tmp_path, mocker):
+        mocker.patch.object(FileUploadService, "CHUNK_SIZE", 4)
+        upload_service.max_upload_bytes = 10
+
+        with pytest.raises(FileTooLargeException):
+            upload_service.upload_file(file=_make_upload_file(content=b"x" * 11), user_id=1)
+
+        assert list(tmp_path.iterdir()) == []
+        upload_service.db.add.assert_not_called()
+
+    def test_upload_exactly_at_size_limit_succeeds(self, upload_service, mocker):
+        mocker.patch.object(FileUploadService, "CHUNK_SIZE", 4)
+        mocker.patch(
+            "app.fileapp.services.upload_service.magic.from_file",
+            return_value="text/plain",
+        )
+        upload_service.max_upload_bytes = 10
+        upload_service.db.query.return_value.filter_by.return_value.first.return_value = None
+        upload_service.db.refresh = Mock(side_effect=_refresh_side_effect)
+
+        result = upload_service.upload_file(file=_make_upload_file(content=b"x" * 10), user_id=1)
+
+        assert result.file_size == 10
+        upload_service.db.add.assert_called_once()
 
     def test_upload_raises_invalid_type_bad_extension(self, upload_service, mocker):
         mock_file = _make_upload_file("malware.exe", b"MZ\x90\x00")

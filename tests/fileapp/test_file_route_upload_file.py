@@ -129,3 +129,34 @@ class TestUploadFileRoute:
 
         assert response.status_code == status.HTTP_201_CREATED
         assert "message" in response.json()
+
+
+@pytest.mark.integration
+@pytest.mark.fileapp
+class TestUploadFileSizeLimit:
+    @pytest.fixture(autouse=True)
+    def setup(self, tmp_path, mocker):
+        self._url = "api/files/upload"
+        self._upload_dir = tmp_path
+        mocker.patch("app.fileapp.services.upload_service.settings.upload_dir", tmp_path)
+        mocker.patch("app.fileapp.services.upload_service.settings.max_upload_size_mb", 1)
+
+    def test_upload_over_limit_returns_413_and_leaves_nothing_on_disk(self, client, auth_headers):
+        response = client.post(
+            self._url,
+            files={"file": ("big.txt", b"x" * (1024 * 1024 + 1), "text/plain")},
+            headers=auth_headers,
+        )
+
+        assert response.status_code == status.HTTP_413_REQUEST_ENTITY_TOO_LARGE
+        assert response.json() == {"detail": "file exceeds the 1 MB upload limit"}
+        assert list(self._upload_dir.iterdir()) == []
+
+    def test_upload_under_limit_succeeds(self, client, auth_headers):
+        response = client.post(
+            self._url,
+            files={"file": ("small.txt", b"hello content", "text/plain")},
+            headers=auth_headers,
+        )
+
+        assert response.status_code == status.HTTP_201_CREATED, response.text

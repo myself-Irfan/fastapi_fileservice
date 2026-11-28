@@ -43,6 +43,13 @@ class MissingFilenameException(FileUploadException):
     def __init__(self, message: str):
         super().__init__(message)
 
+class FileTooLargeException(FileUploadException):
+    """
+    uploaded file exceeds the configured size limit
+    """
+    def __init__(self, message: str):
+        super().__init__(message, status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE)
+
 class InvalidFileTypeException(FileUploadException):
     """
     file type validation fails

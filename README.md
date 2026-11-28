@@ -8,10 +8,10 @@ A **FastAPI**-based document and file management application with a server-rende
 
 - User registration & login with **JWT authentication** (access + refresh tokens)
 - **Document Collections** — create, read, update, and delete collections
-- **File Management** — upload, download, and delete files with SHA-256 deduplication and MIME-type validation
+- **File Management** — upload, download, and delete files with SHA-256 deduplication, MIME-type validation and an upload size limit
 - Files can be linked to a collection or kept standalone
 - Soft delete for files with conditional physical removal (only removes from disk when no other record shares the same checksum)
-- **Rate limiting** on registration
+- **Rate limiting** on registration and login
 - Structured logging with per-request context and sensitive data masking
 - Server-rendered frontend (Jinja2 + Bootstrap 5 + Vanilla JS)
 - Dockerized for local development and deployment
@@ -68,6 +68,8 @@ All domain exceptions share a common `AppException` base (`app/exceptions.py`) a
 | `DELETE` | `/api/files/{id}` | Soft-delete a file |
 | `POST` | `/api/files/upload` | Upload a file |
 | `GET` | `/api/files/{id}/download` | Download a file |
+| `GET` | `/health/live` | Liveness probe (no auth) |
+| `GET` | `/health/ready` | Readiness probe: 503 if the DB is unreachable (no auth) |
 
 Interactive API docs are available once the app is running:
 
@@ -109,6 +111,7 @@ REFRESH_TOKEN_EXPIRE_DAYS=7
 # File uploads
 UPLOAD_DIR=uploads/
 ALLOWED_FILE_TYPES=.pdf,.png,.jpg,.jpeg,.txt,.csv
+MAX_UPLOAD_SIZE_MB=20
 
 # Rate limiting
 REGISTER_LIMIT_PER_HOUR=5
