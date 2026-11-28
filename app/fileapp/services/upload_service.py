@@ -13,7 +13,7 @@ from app.utils import calculate_checksum
 from app.logger import get_logger
 from app.database.transaction import db_transaction
 from app.fileapp.entities import DocumentCollectionFile
-from app.fileapp.exceptions import DocumentNotFoundException, InvalidFileTypeException, FileProcessingException
+from app.fileapp.exceptions import DocumentNotFoundException, InvalidFileTypeException, FileProcessingException, MissingFilenameException
 from app.fileapp.model import FileRead
 from app.fileapp.mime_types import EXTENSION_TO_MIME
 from app.fileapp.value_objects import FileMetadata
@@ -96,6 +96,9 @@ class FileUploadService:
 
     def upload_file(self, file: UploadFile, user_id: int, document_id: Optional[int] = None) -> FileRead:
         temp_path = None
+
+        if not file.filename:
+            raise MissingFilenameException("no filename provided")
 
         if document_id is not None and not self.__check_document_collection_exist(document_id):
             raise DocumentNotFoundException(f"document_collection-{document_id} does not exist")

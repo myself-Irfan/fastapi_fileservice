@@ -47,6 +47,7 @@ jobs:
 
       # Rate limiting
       REGISTER_LIMIT_PER_HOUR: 10
+      LOGIN_LIMIT_PER_MINUTE: 10
 
       # Uploads
       UPLOAD_DIR: uploads

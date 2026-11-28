@@ -1,6 +1,8 @@
 import pytest
 from fastapi import status
 
+from app.config import settings
+
 
 @pytest.mark.integration
 @pytest.mark.userapp
@@ -77,3 +79,35 @@ class TestLoginRoute:
         response = client.post(self._login_url, json={})
 
         assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
+
+
+@pytest.mark.integration
+@pytest.mark.userapp
+class TestLoginRateLimiting:
+    @pytest.fixture(autouse=True)
+    def setup(self):
+        self._login_url = 'api/users/login'
+
+    def test_login_rate_limit(self, client, login_payload, make_test_user, mock_auth_service):
+        mock_auth_service.verify_pwd.return_value = (True, False)
+
+        for _ in range(settings.login_limit_per_minute):
+            response = client.post(self._login_url, json=login_payload)
+            assert response.status_code == status.HTTP_200_OK, response.text
+
+        response = client.post(self._login_url, json=login_payload)
+
+        assert response.status_code == status.HTTP_429_TOO_MANY_REQUESTS
+        assert response.json() == {"detail": "Too many requests. Please try again later."}
+        assert 1 <= int(response.headers["Retry-After"]) <= 60
+
+    def test_login_failed_attempts_count_toward_limit(self, client):
+        payload = {'email': 'nobody@example.com', 'password': 'wrong-pwd'}
+
+        for _ in range(settings.login_limit_per_minute):
+            response = client.post(self._login_url, json=payload)
+            assert response.status_code == status.HTTP_401_UNAUTHORIZED, response.text
+
+        response = client.post(self._login_url, json=payload)
+
+        assert response.status_code == status.HTTP_429_TOO_MANY_REQUESTS

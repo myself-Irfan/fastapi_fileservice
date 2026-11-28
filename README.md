@@ -112,6 +112,7 @@ ALLOWED_FILE_TYPES=.pdf,.png,.jpg,.jpeg,.txt,.csv
 
 # Rate limiting
 REGISTER_LIMIT_PER_HOUR=5
+LOGIN_LIMIT_PER_MINUTE=5
 
 # Logging
 LOG_LEVEL=INFO

@@ -43,6 +43,7 @@ class Settings(BaseSettings):
 
     # api_limit
     register_limit_per_hour: int = Field()
+    login_limit_per_minute: int = Field()
 
     # file uploads
     upload_dir: Path = Field()

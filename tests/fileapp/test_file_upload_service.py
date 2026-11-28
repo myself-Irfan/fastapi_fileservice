@@ -8,6 +8,7 @@ from app.fileapp.exceptions import (
     DocumentNotFoundException,
     FileUploadException,
     InvalidFileTypeException,
+    MissingFilenameException,
 )
 from app.fileapp.services.upload_service import FileUploadService
 
@@ -74,6 +75,12 @@ class TestFileUploadServiceUpload:
             upload_service.upload_file(
                 file=_make_upload_file(), user_id=1, document_id=999
             )
+
+    def test_upload_raises_missing_filename(self, upload_service):
+        with pytest.raises(MissingFilenameException):
+            upload_service.upload_file(file=_make_upload_file(filename=""), user_id=1)
+
+        upload_service.db.add.assert_not_called()
 
     def test_upload_raises_invalid_type_bad_extension(self, upload_service, mocker):
         mock_file = _make_upload_file("malware.exe", b"MZ\x90\x00")

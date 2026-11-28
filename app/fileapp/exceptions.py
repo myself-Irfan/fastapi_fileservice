@@ -36,6 +36,13 @@ class DocumentNotFoundException(FileUploadException):
     def __init__(self, message: str):
         super().__init__(message, status_code=status.HTTP_404_NOT_FOUND)
 
+class MissingFilenameException(FileUploadException):
+    """
+    uploaded file has no filename
+    """
+    def __init__(self, message: str):
+        super().__init__(message)
+
 class InvalidFileTypeException(FileUploadException):
     """
     file type validation fails

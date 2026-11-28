@@ -1,4 +1,4 @@
-from fastapi import status, UploadFile, File, Form, APIRouter, HTTPException, Response
+from fastapi import status, UploadFile, File, Form, APIRouter, Response
 from typing import Optional
 
 from app.auth.dependencies import CurrentUser
@@ -40,12 +40,6 @@ def upload_file(
         user_id=current_user.id,
         document_id=document_id
     )
-
-    if not file.filename:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="no filename provided"
-        )
 
     uploaded_file = file_upload_service.upload_file(
         file=file,

@@ -80,3 +80,9 @@ def make_test_user(db_engine):
         session.commit()
         session.refresh(user)
         return user
+
+
+@pytest.fixture(autouse=True)
+def _reset_rate_limiter(disable_rate_limiter):
+    """login and register are rate limited per client IP; every userapp test starts with fresh counters"""
+    yield
