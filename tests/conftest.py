@@ -139,6 +139,7 @@ def pytest_configure(config):
         "userapp: User app tests",
         "collectionapp: Collection app tests",
         "fileapp: File app tests",
+        "healthapp: Health check tests",
     ]
 
     for marker in markers:
